@@ -1,11 +1,41 @@
 # tf-atom-lb-aws
 
 [![CI](https://github.com/PlatformStackPulse/tf-atom-lb-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-lb-aws/actions/workflows/ci.yml)
-![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
+![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.11.3-blueviolet)
 
-## Purpose
+Terraform atom that provisions a single AWS Application or Network Load Balancer, named and tagged from a [tf-label](https://github.com/PlatformStackPulse/tf-label) context.
 
-Terraform atom: AWS Load Balancer - creates an Application or Network Load Balancer.
+## Features
+
+- Provisions one `aws_lb` — Application (`application`) or Network (`network`) load balancer, selectable via `load_balancer_type`.
+- Names and tags the load balancer from the tf-label context (`namespace`/`stage`/`name` → e.g. `eg-test-thing`), so naming is consistent with the rest of the fleet.
+- Internal or internet-facing placement via `internal`, across the supplied `subnet_ids` (minimum of 2, validated).
+- Applies security groups (`security_group_ids`) only for Application load balancers; automatically drops invalid header fields on ALBs.
+- Optional deletion protection via `enable_deletion_protection`.
+- Fully gated by the tf-label `enabled` flag — set `enabled = false` to create no resources.
+- Exposes `id`, `arn`, `arn_suffix`, `dns_name`, and `zone_id` (for Route 53 alias records) as outputs.
+
+## Usage
+
+```hcl
+module "lb" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-lb-aws.git?ref=v1.0.0"
+
+  # tf-label context
+  namespace = "eg"
+  stage     = "prod"
+  name      = "api"
+
+  # required
+  subnet_ids = ["subnet-aaaa1111", "subnet-bbbb2222"]
+
+  # optional
+  load_balancer_type         = "application"
+  internal                   = false
+  security_group_ids         = ["sg-cccc3333"]
+  enable_deletion_protection = true
+}
+```
 
 ## Module Documentation
 
@@ -73,3 +103,18 @@ Terraform atom: AWS Load Balancer - creates an Application or Network Load Balan
 | <a name="output_id"></a> [id](#output\_id) | ID of the load balancer |
 | <a name="output_zone_id"></a> [zone\_id](#output\_zone\_id) | Canonical hosted zone ID for Route53 alias |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests run against a mock AWS provider (no credentials or real AWS calls) and assert on plan-known values only — input pass-throughs, the tf-label id, and resource counts.
+
+```bash
+terraform init -backend=false
+terraform test -test-directory=tests/unit      # or: make test-unit
+```
+
+Integration tests (require real AWS credentials) live under `tests/integration`:
+
+```bash
+terraform test -test-directory=tests/integration   # or: make test-integration
+```
