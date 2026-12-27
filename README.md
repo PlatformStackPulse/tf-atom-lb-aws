@@ -25,7 +25,7 @@ Terraform atom that provisions a single AWS Application or Network Load Balancer
 
 ```hcl
 module "lb" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-lb-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-lb-aws.git?ref=v1.2.1"
 
   # tf-label context
   namespace = "eg"
